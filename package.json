@@ -1,9 +1,10 @@
 {
   "name": "montgomery-county-md-networking",
   "version": "1.0.0",
-  "description": "Networking app for Montgomery County MD chambers of commerce events",
-  "main": "app.js",
+  "description": "Montgomery County MD chamber networking events \u2014 find, save, and add events to your calendar",
   "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node scripts/test-app.js",
     "fetch-events": "node scripts/fetch-real-events-puppeteer.js",
     "test-scraper": "node scripts/fetch-real-events-puppeteer.js"
   },
@@ -22,4 +23,3 @@
   },
   "devDependencies": {}
 }
-

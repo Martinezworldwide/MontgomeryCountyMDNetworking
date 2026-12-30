@@ -65,7 +65,7 @@ async function fetchMCCCEvents() {
         });
         
         // Wait for events to load (adjust selector based on actual page structure)
-        await page.waitForTimeout(3000); // Give JavaScript time to render
+        await new Promise(r => setTimeout(r, 3000)); // waitForTimeout removed in Puppeteer 22+
         
         // Extract events from the page
         // We'll try multiple selectors to find events
@@ -216,7 +216,7 @@ async function fetchGGCCEvents() {
             timeout: 30000 
         });
         
-        await page.waitForTimeout(3000);
+        await new Promise(r => setTimeout(r, 3000));
         
         // Try to find events page link and navigate to it
         const eventsLink = await page.evaluate(() => {
@@ -227,7 +227,7 @@ async function fetchGGCCEvents() {
         if (eventsLink && eventsLink.includes('event')) {
             console.log(`Navigating to events page: ${eventsLink}`);
             await page.goto(eventsLink, { waitUntil: 'networkidle2', timeout: 30000 });
-            await page.waitForTimeout(3000);
+            await new Promise(r => setTimeout(r, 3000));
         }
         
         // Extract events (similar logic to MCCC)
@@ -357,8 +357,10 @@ async function main() {
         });
     }
     
-    // Save to file
-    if (uniqueEvents.length > 0) {
+    // Save to file. Guard (2026-12-29): never overwrite a good list with a
+    // near-empty scrape — a broken selector returning 1 junk event used to
+    // wipe every real event.
+    if (uniqueEvents.length >= 3) {
         const data = {
             lastUpdated: new Date().toISOString(),
             events: uniqueEvents

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Montgomery County MD Networking Events</title>
+    <meta name="description" content="Upcoming chamber of commerce networking events in Montgomery County, MD — Gaithersburg, Rockville, Bethesda, Silver Spring. Find one, save it, add it to your calendar, and go meet people.">
     <link rel="stylesheet" href="styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,8 +20,14 @@
 
     <main class="main-content">
         <div class="container">
+            <p id="data-status" class="data-status" role="status"></p>
+
             <!-- Filter Section -->
             <section class="filters">
+                <div class="filter-group">
+                    <label for="search-input">Search:</label>
+                    <input id="search-input" class="filter-select" type="search" placeholder="mixer, Gaithersburg, coffee…">
+                </div>
                 <div class="filter-group">
                     <label for="chamber-filter">Chamber:</label>
                     <select id="chamber-filter" class="filter-select">
@@ -42,40 +49,51 @@
                         <option value="month">This Month</option>
                     </select>
                 </div>
+                <div class="filter-group">
+                    <label for="saved-only">Saved:</label>
+                    <input id="saved-only" type="checkbox"> <span>★ only</span>
+                </div>
                 <button id="refresh-btn" class="refresh-btn">Refresh Events</button>
             </section>
 
-            <!-- Loading Indicator -->
             <div id="loading" class="loading">
                 <div class="spinner"></div>
                 <p>Loading events...</p>
             </div>
 
-            <!-- Error Message -->
             <div id="error-message" class="error-message" style="display: none;"></div>
 
-            <!-- Events Grid -->
             <section id="events-section" class="events-section">
                 <h2 class="section-title">Upcoming Events</h2>
-                <div id="events-grid" class="events-grid">
-                    <!-- Events will be dynamically inserted here -->
-                </div>
+                <div id="events-grid" class="events-grid"></div>
             </section>
 
-            <!-- Empty State -->
             <div id="empty-state" class="empty-state" style="display: none;">
-                <p>No events found. Check back later or try refreshing.</p>
+                <p>No events match. Clear the search/filters, or check a chamber's live calendar below — new events post there first.</p>
             </div>
+
+            <!-- Chamber directory: always-live calendars, the real-world fallback -->
+            <section class="chambers">
+                <h2 class="section-title">Chamber Calendars (live)</h2>
+                <p>Registration, prices, and member/non-member rules live on each chamber's site. Always confirm there before you go.</p>
+                <ul class="chamber-links">
+                    <li><a href="https://web.mcccmd.com/events" target="_blank" rel="noopener noreferrer">Montgomery County Chamber (MCCC)</a></li>
+                    <li><a href="https://www.ggchamber.org/" target="_blank" rel="noopener noreferrer">Gaithersburg-Germantown Chamber (GGCC)</a></li>
+                    <li><a href="https://121meet.ai/networks/usa/maryland/rockville" target="_blank" rel="noopener noreferrer">Rockville Chamber events</a></li>
+                    <li><a href="https://greaterbethesdachamber.org/" target="_blank" rel="noopener noreferrer">Greater Bethesda Chamber</a></li>
+                    <li><a href="https://www.gsscc.org/events-calendar" target="_blank" rel="noopener noreferrer">Greater Silver Spring Chamber (GSSCC)</a></li>
+                    <li><a href="https://www.mdchamber.org/events/" target="_blank" rel="noopener noreferrer">Maryland Chamber of Commerce</a></li>
+                </ul>
+            </section>
         </div>
     </main>
 
     <footer class="footer">
         <div class="container">
-            <p>&copy; 2024 Montgomery County MD Networking. Connecting local businesses.</p>
+            <p>&copy; <span id="footer-year">2026</span> Montgomery County MD Networking. Connecting local businesses.</p>
         </div>
     </footer>
 
     <script src="app.js"></script>
 </body>
 </html>
-

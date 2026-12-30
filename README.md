@@ -1,5 +1,7 @@
 # Montgomery County MD Networking App
 
+> **Fixed 2026-12-29:** the list froze in January 2026 (daily auto-update could not push, and its commit skipped the Pages deploy), so the site showed zero events. Now seeded with verified Jan–Mar 2027 chamber events, with search, save (★), add-to-calendar, directions, and a stale-data warning. Run tests with `npm test`; run locally with `npm start` then open http://localhost:8000. Confirm registration/price/member rules on the chamber site before going.
+
 A modern web application for discovering networking events and business opportunities in Montgomery County, Maryland and surrounding areas. The app pulls information from local chambers of commerce including Gaithersburg, Rockville, Bethesda, and Silver Spring.
 
 ## Features
@@ -52,7 +54,7 @@ npx http-server
 
 ### Current Status
 
-The app currently uses sample/mock data. To add **real events** from actual chambers of commerce:
+Events are seeded from real chamber calendars (source noted per event in `events-data.json`). To add more **real events**:
 
 ### Option 1: Manual Entry (Recommended for now)
 

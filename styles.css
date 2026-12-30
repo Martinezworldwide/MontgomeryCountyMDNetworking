@@ -331,3 +331,12 @@ body {
     }
 }
 
+
+/* --- 2026-12-29 fix additions --- */
+.data-status { font-weight: 600; margin: 0 0 1rem; }
+.event-when { display: inline-block; margin-left: .5rem; padding: .15rem .5rem; border-radius: 999px; background: #eef4ff; color: #1d4ed8; font-size: .8rem; font-weight: 600; }
+.event-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.event-link.secondary { background: transparent; border: 1px solid #cbd5e1; color: inherit; cursor: pointer; font: inherit; }
+.chambers { margin-top: 2.5rem; }
+.chamber-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .5rem; list-style: none; padding: 0; }
+.chamber-links a { display: block; padding: .75rem 1rem; border: 1px solid #e2e8f0; border-radius: .5rem; text-decoration: none; }
