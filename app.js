@@ -9,7 +9,11 @@ const CHAMBERS = {
     'bethesda': { name: 'Greater Bethesda Chamber of Commerce', short: 'Bethesda', url: 'https://greaterbethesdachamber.org/' },
     'silver-spring': { name: 'Greater Silver Spring Chamber of Commerce', short: 'Silver Spring', url: 'https://www.gsscc.org/events-calendar' },
     'montgomery-county': { name: 'Montgomery County Chamber of Commerce', short: 'MCCC', url: 'https://web.mcccmd.com/events' },
-    'maryland': { name: 'Maryland Chamber of Commerce', short: 'Maryland', url: 'https://www.mdchamber.org/events/' }
+    'maryland': { name: 'Maryland Chamber of Commerce', short: 'Maryland', url: 'https://www.mdchamber.org/events/' },
+    'hispanic': { name: 'Maryland Hispanic Chamber of Commerce', short: 'MDHCC', url: 'https://maryland-hispanic-chamber-of-commerce.org/events' },
+    'worksource': { name: 'WorkSource Montgomery', short: 'WorkSource', url: 'https://worksourcemontgomery.com/' },
+    'team-network': { name: 'Team Network', short: 'Team Network', url: 'https://www.meetup.com/teamnetwork/' },
+    'mcrrc': { name: 'Montgomery County Road Runners Club', short: 'MCRRC', url: 'https://mcrrc.org/' }
 };
 
 // --- Pure helpers (unit-tested in scripts/test-app.js) ---
@@ -69,7 +73,23 @@ function isUpcoming(event, now = new Date()) {
     return n !== null && n >= 0;
 }
 
-function filterEvents(events, { chamber = 'all', range = 'all', query = '', savedOnly = false, saved = new Set() } = {}, now = new Date()) {
+// Cost is only 'free'/'paid' when the source states it; otherwise 'unknown' — never guessed.
+function costOf(event) {
+    return ['free', 'paid'].includes(event.cost) ? event.cost : 'unknown';
+}
+
+// Area grouping for the filter; explicit event.area wins, else infer from location text.
+function eventArea(event) {
+    if (event.area) return event.area;
+    const loc = (event.location || '').toLowerCase();
+    if (loc.includes('virtual') || loc.includes('online')) return 'virtual';
+    for (const a of ['gaithersburg', 'germantown', 'rockville', 'bethesda', 'silver spring']) {
+        if (loc.includes(a)) return a.replace(' ', '-');
+    }
+    return 'other';
+}
+
+function filterEvents(events, { chamber = 'all', range = 'all', query = '', savedOnly = false, saved = new Set(), cost = 'all', area = 'all' } = {}, now = new Date()) {
     const q = query.trim().toLowerCase();
     return events
         .filter(e => isUpcoming(e, now))
@@ -81,19 +101,19 @@ function filterEvents(events, { chamber = 'all', range = 'all', query = '', save
             if (range === 'month') return n <= 31;
             return true;
         })
+        .filter(e => cost === 'all' || costOf(e) === cost)
+        .filter(e => area === 'all' || eventArea(e) === area)
         .filter(e => !savedOnly || saved.has(eventId(e)))
         .filter(e => !q || [e.title, e.location, e.description, (CHAMBERS[e.chamber] || {}).name]
             .join(' ').toLowerCase().includes(q))
         .sort((a, b) => parseLocalDate(a.date) - parseLocalDate(b.date));
 }
 
-// Build an .ics calendar file so Sebastian can tap "Add to calendar" and go.
-function buildIcs(event) {
+function buildVevent(event) {
     const d = parseLocalDate(event.date);
     const stamp = d ? `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}` : '';
     const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
     return [
-        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MontgomeryCountyMDNetworking//EN',
         'BEGIN:VEVENT',
         `UID:${eventId(event).replace(/[^a-z0-9]+/gi, '-')}@montgomery-networking`,
         `DTSTAMP:${stamp}T120000Z`,
@@ -101,12 +121,24 @@ function buildIcs(event) {
         `SUMMARY:${esc(event.title)}`,
         `LOCATION:${esc(event.location)}`,
         `DESCRIPTION:${esc(`${event.time || ''} ${event.description || ''} Register: ${sanitizeUrl(event.link)}`)}`,
-        'END:VEVENT', 'END:VCALENDAR'
-    ].join('\r\n');
+        'END:VEVENT'
+    ];
+}
+
+// Build an .ics calendar file so Sebastian can tap "Add to calendar" and go.
+function buildIcs(event) {
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MontgomeryCountyMDNetworking//EN',
+        ...buildVevent(event), 'END:VCALENDAR'].join('\r\n');
+}
+
+// One .ics containing every saved event — import once, all reminders land.
+function buildBulkIcs(events) {
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MontgomeryCountyMDNetworking//EN',
+        ...events.flatMap(buildVevent), 'END:VCALENDAR'].join('\r\n');
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { CHAMBERS, parseLocalDate, daysUntil, relativeDayLabel, sanitizeUrl, eventId, isUpcoming, filterEvents, buildIcs };
+    module.exports = { CHAMBERS, parseLocalDate, daysUntil, relativeDayLabel, sanitizeUrl, eventId, isUpcoming, filterEvents, buildIcs, buildBulkIcs, costOf, eventArea };
 }
 
 // --- Browser app ---
@@ -121,11 +153,12 @@ if (typeof document !== 'undefined') {
         }
 
         setupEventListeners() {
-            ['chamber-filter', 'date-filter'].forEach(id =>
+            ['chamber-filter', 'date-filter', 'cost-filter', 'area-filter'].forEach(id =>
                 document.getElementById(id).addEventListener('change', () => this.applyFilters()));
             document.getElementById('search-input').addEventListener('input', () => this.applyFilters());
             document.getElementById('saved-only').addEventListener('change', () => this.applyFilters());
             document.getElementById('refresh-btn').addEventListener('click', () => this.loadEvents());
+            document.getElementById('bulk-cal-btn').addEventListener('click', () => this.downloadSavedIcs());
         }
 
         async loadEvents() {
@@ -161,7 +194,10 @@ if (typeof document !== 'undefined') {
                 location: event.location || 'Location: check registration page',
                 description: event.description || '',
                 link: sanitizeUrl(event.link),
-                source: event.source || ''
+                source: event.source || '',
+                cost: costOf(event),
+                costLabel: event.costLabel || 'Cost: check registration page',
+                area: eventArea(event)
             };
         }
 
@@ -188,7 +224,9 @@ if (typeof document !== 'undefined') {
                 range: document.getElementById('date-filter').value,
                 query: document.getElementById('search-input').value,
                 savedOnly: document.getElementById('saved-only').checked,
-                saved: this.saved
+                saved: this.saved,
+                cost: document.getElementById('cost-filter').value,
+                area: document.getElementById('area-filter').value
             });
             this.renderEvents(filtered);
         }
@@ -199,6 +237,22 @@ if (typeof document !== 'undefined') {
             grid.innerHTML = '';
             empty.style.display = events.length ? 'none' : 'block';
             events.forEach(e => grid.appendChild(this.createEventCard(e)));
+        }
+
+        downloadSavedIcs() {
+            const savedEvents = this.events.filter(e => this.saved.has(eventId(e)) && isUpcoming(e));
+            const status = document.getElementById('data-status');
+            if (!savedEvents.length) {
+                status.textContent = 'No saved upcoming events yet — tap ☆ Save on an event first, then download them all to your calendar.';
+                return;
+            }
+            const blob = new Blob([buildBulkIcs(savedEvents)], { type: 'text/calendar' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'moco-saved-events.ics';
+            a.click();
+            URL.revokeObjectURL(a.href);
+            status.textContent = `Downloaded ${savedEvents.length} saved event${savedEvents.length === 1 ? '' : 's'} — open the file to add them to your calendar.`;
         }
 
         createEventCard(event) {
@@ -217,6 +271,7 @@ if (typeof document !== 'undefined') {
                 <div class="event-date"><span>📅</span><span class="d"></span></div>
                 <div class="event-time"><span>🕐</span><span class="t"></span></div>
                 <div class="event-location"><span>📍</span><span class="l"></span></div>
+                <div class="event-time"><span>💲</span><span class="c"></span></div>
                 <p class="event-description"></p>
                 <div class="event-actions">
                     <a class="event-link register" target="_blank" rel="noopener noreferrer">Register / Details →</a>
@@ -231,6 +286,7 @@ if (typeof document !== 'undefined') {
             card.querySelector('.d').textContent = dateLabel;
             card.querySelector('.t').textContent = event.time;
             card.querySelector('.l').textContent = event.location;
+            card.querySelector('.c').textContent = event.costLabel;
             card.querySelector('.event-description').textContent = event.description;
             card.querySelector('.register').href = event.link;
             card.querySelector('.cal-btn').addEventListener('click', () => {

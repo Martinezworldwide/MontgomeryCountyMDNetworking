@@ -3,7 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { parseLocalDate, daysUntil, relativeDayLabel, sanitizeUrl, filterEvents, buildIcs, eventId } = require('../app.js');
+const { parseLocalDate, daysUntil, relativeDayLabel, sanitizeUrl, filterEvents, buildIcs, buildBulkIcs, costOf, eventArea, eventId } = require('../app.js');
 
 let passed = 0;
 function check(name, fn) { fn(); passed++; console.log(`ok - ${name}`); }
@@ -65,5 +65,28 @@ check('events-data.json is valid and has upcoming events', () => {
     const upcoming = filterEvents(data.events, {});
     console.log(`   (${upcoming.length}/${data.events.length} events upcoming as of today)`);
     assert.ok(upcoming.length >= 1, 'no upcoming events — list is stale, refresh it');
+});
+check('cost filter: unknown never guessed as free/paid', () => {
+    const now = new Date(2026, 11, 29);
+    const events = [
+        { title: 'Free Mixer', chamber: 'bethesda', date: '2027-01-12', location: 'Bethesda, MD', cost: 'free' },
+        { title: 'Gala', chamber: 'bethesda', date: '2027-01-26', location: 'Bethesda, MD', cost: 'paid' },
+        { title: 'Mystery', chamber: 'hispanic', date: '2027-02-09', location: 'Germantown, MD' }
+    ];
+    assert.strictEqual(costOf(events[2]), 'unknown');
+    assert.strictEqual(filterEvents(events, { cost: 'free' }, now).length, 1);
+    assert.strictEqual(filterEvents(events, { cost: 'unknown' }, now).length, 1);
+    assert.strictEqual(filterEvents(events, { area: 'germantown' }, now).length, 1);
+    assert.strictEqual(eventArea({ location: 'Virtual' }), 'virtual');
+    assert.strictEqual(eventArea({ location: 'Silver Spring, MD' }), 'silver-spring');
+});
+check('buildBulkIcs contains every saved event once', () => {
+    const ics = buildBulkIcs([
+        { title: 'A Mixer', date: '2027-01-12', location: 'Bethesda, MD', link: 'https://example.com' },
+        { title: 'B Mixer', date: '2027-02-09', location: 'Germantown, MD', link: 'https://example.com' }
+    ]);
+    assert.strictEqual((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
+    assert.strictEqual((ics.match(/BEGIN:VCALENDAR/g) || []).length, 1);
+    assert.ok(ics.includes('SUMMARY:A Mixer') && ics.includes('SUMMARY:B Mixer'));
 });
 console.log(`\nAll ${passed} tests passed.`);

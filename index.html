@@ -38,6 +38,10 @@
                         <option value="rockville">Rockville</option>
                         <option value="bethesda">Bethesda</option>
                         <option value="silver-spring">Silver Spring</option>
+                        <option value="hispanic">MD Hispanic Chamber</option>
+                        <option value="worksource">WorkSource Montgomery</option>
+                        <option value="team-network">Team Network</option>
+                        <option value="mcrrc">MCRRC (Running Connection)</option>
                     </select>
                 </div>
                 <div class="filter-group">
@@ -50,10 +54,33 @@
                     </select>
                 </div>
                 <div class="filter-group">
+                    <label for="area-filter">Area:</label>
+                    <select id="area-filter" class="filter-select">
+                        <option value="all">All Areas</option>
+                        <option value="gaithersburg">Gaithersburg</option>
+                        <option value="germantown">Germantown</option>
+                        <option value="rockville">Rockville</option>
+                        <option value="bethesda">Bethesda</option>
+                        <option value="silver-spring">Silver Spring</option>
+                        <option value="virtual">Virtual</option>
+                        <option value="other">Other / nearby</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="cost-filter">Cost:</label>
+                    <select id="cost-filter" class="filter-select">
+                        <option value="all">Any Cost</option>
+                        <option value="free">Free (source-stated)</option>
+                        <option value="paid">Paid (source-stated)</option>
+                        <option value="unknown">Check registration page</option>
+                    </select>
+                </div>
+                <div class="filter-group">
                     <label for="saved-only">Saved:</label>
                     <input id="saved-only" type="checkbox"> <span>★ only</span>
                 </div>
                 <button id="refresh-btn" class="refresh-btn">Refresh Events</button>
+                <button id="bulk-cal-btn" class="refresh-btn">Add all ★ saved to calendar</button>
             </section>
 
             <div id="loading" class="loading">
@@ -83,6 +110,8 @@
                     <li><a href="https://greaterbethesdachamber.org/" target="_blank" rel="noopener noreferrer">Greater Bethesda Chamber</a></li>
                     <li><a href="https://www.gsscc.org/events-calendar" target="_blank" rel="noopener noreferrer">Greater Silver Spring Chamber (GSSCC)</a></li>
                     <li><a href="https://www.mdchamber.org/events/" target="_blank" rel="noopener noreferrer">Maryland Chamber of Commerce</a></li>
+                    <li><a href="https://maryland-hispanic-chamber-of-commerce.org/events" target="_blank" rel="noopener noreferrer">Maryland Hispanic Chamber (MDHCC)</a></li>
+                    <li><a href="https://worksourcemontgomery.com/" target="_blank" rel="noopener noreferrer">WorkSource Montgomery</a></li>
                 </ul>
             </section>
         </div>
@@ -91,6 +120,7 @@
     <footer class="footer">
         <div class="container">
             <p>&copy; <span id="footer-year">2026</span> Montgomery County MD Networking. Connecting local businesses.</p>
+            <p>More from Martinez Trade: <a href="https://network.martineztrade.com/">Referral Network</a> · <a href="https://nasa.martineztrade.com/">NASA Command Center</a></p>
         </div>
     </footer>
 
